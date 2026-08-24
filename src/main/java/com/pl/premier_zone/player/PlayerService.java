@@ -13,7 +13,7 @@ public class PlayerService {
 
     private final PlayerRepository playerRepository;
 
-    @Autowired
+    // @Autowired
     public PlayerService(PlayerRepository playerRepository) {
         this.playerRepository = playerRepository;
     }

@@ -4,12 +4,14 @@ package com.pl.premier_zone.player;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Column;
+
 
 @Entity
-@Table(name=player_stats)
+@Table(name="player_statistics")
 public class Player {
     @Id
-    @Collumn(name = "name", unique = true)
+    @Column(name = "name", unique = true)
     private String name;
     private String nation;
     private String pos;
@@ -17,7 +19,7 @@ public class Player {
     private Integer mp;
     private Integer starts;
     private Double gls;
-    private Double asts;
+    // private Double asts;
     private Double pk;
     private Double crdy;
     private Double crdr;
@@ -87,13 +89,13 @@ public class Player {
         this.gls = gls;
     }
 
-    public Double getAsts() {
-        return asts;
-    }
+    // public Double getAsts() {
+    //     return asts;
+    // }
 
-    public void setAsts(Double asts) {
-        this.asts = asts;
-    }
+    // public void setAsts(Double asts) {
+    //     this.asts = asts;
+    // }
 
     public Double getPk() {
         return pk;
