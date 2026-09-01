@@ -2,8 +2,14 @@ package com.pl.premier_zone.player;
 
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
-
+import org.springframework.web.client.RestTemplate;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -12,21 +18,65 @@ import java.util.stream.Collectors;
 public class PlayerService {
 
     private final PlayerRepository playerRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final RestTemplate restTemplate;
 
     // @Autowired
-    public PlayerService(PlayerRepository playerRepository) {
+    public PlayerService(PlayerRepository playerRepository, PasswordEncoder passwordEncoder, RestTemplate restTemplate) {
         this.playerRepository = playerRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.restTemplate = restTemplate;
     }
 
     public List<Player> getPlayers() {
         return playerRepository.findAll();
     }
+    public Map<String, Object> recognizePlayer(byte[] targetImageBytes) {
+    List<Player> players = playerRepository.findAll();
 
+    List<Map<String, String>> candidates = new ArrayList<>();
+    for (Player player : players) {
+        if (player.getImageData() != null) {
+            Map<String, String> candidate = new HashMap<>();
+            candidate.put("name", player.getName());
+            candidate.put("image", Base64.getEncoder().encodeToString(player.getImageData()));
+            candidates.add(candidate);
+        }
+    }
+
+    Map<String, Object> requestBody = new HashMap<>();
+    requestBody.put("target_image", Base64.getEncoder().encodeToString(targetImageBytes));
+    requestBody.put("candidates", candidates);
+
+    String pythonServiceUrl = "http://localhost:5001/recognize";
+    ResponseEntity<Map> response = restTemplate.postForEntity(pythonServiceUrl, requestBody, Map.class);
+
+    return response.getBody();
+    }
     public List<Player> getPlayersFromTeam(String teamName) {
 
         return playerRepository.findAll().stream()
                 .filter(player -> teamName.equals(player.getTeam()))
                 .collect(Collectors.toList());
+    }
+
+    public boolean verifyLogin(String name, String rawPassword) {
+        Optional<Player> player = playerRepository.findByName(name);
+        return player.isPresent() && passwordEncoder.matches(rawPassword, player.get().getPassword());
+    }
+
+    public Player registerPlayer(String name, String password, Integer age, byte[] imageData) {
+
+        if (playerRepository.findByName(name).isPresent()) {
+            return null; // name already taken
+        }
+
+        Player player = new Player(name);
+        player.setPassword(passwordEncoder.encode(password));
+        player.setAge(age);
+        player.setImageData(imageData);
+
+        return playerRepository.save(player);
     }
 
     public List<Player> getPlayersByName(String searchText) {
@@ -104,4 +154,18 @@ public class PlayerService {
 
         playerRepository.deleteByName(playerName);
     }
+
+    public boolean updatePlayerPhoto(String playerName, byte[] imageBytes) {
+
+    Optional<Player> existingPlayer = playerRepository.findByName(playerName);
+
+    if (existingPlayer.isPresent()) {
+        Player player = existingPlayer.get();
+        player.setImageData(imageBytes);
+        playerRepository.save(player);
+        return true;
+    }
+
+    return false;
+}
 }
