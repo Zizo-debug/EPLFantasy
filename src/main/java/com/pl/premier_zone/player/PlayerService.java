@@ -2,6 +2,7 @@ package com.pl.premier_zone.player;
 
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,9 @@ public class PlayerService {
     private final PlayerRepository playerRepository;
     private final PasswordEncoder passwordEncoder;
     private final RestTemplate restTemplate;
+
+    @Value("${python.spi}")
+    String urlPath;
 
     // @Autowired
     public PlayerService(PlayerRepository playerRepository, PasswordEncoder passwordEncoder, RestTemplate restTemplate) {
@@ -48,8 +52,8 @@ public class PlayerService {
     requestBody.put("target_image", Base64.getEncoder().encodeToString(targetImageBytes));
     requestBody.put("candidates", candidates);
 
-    String pythonServiceUrl = "http://localhost:5001/recognize";
-    ResponseEntity<Map> response = restTemplate.postForEntity(pythonServiceUrl, requestBody, Map.class);
+    // String pythonServiceUrl = "http://localhost:5001/recognize";
+    ResponseEntity<Map> response = restTemplate.postForEntity(urlPath, requestBody, Map.class);
 
     return response.getBody();
     }
